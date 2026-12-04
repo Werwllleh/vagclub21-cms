@@ -74,6 +74,8 @@ export interface Config {
     hero_slider: HeroSlider;
     partner: Partner;
     partner_category: PartnerCategory;
+    blog_categories: BlogCategory;
+    blog_posts: BlogPost;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -88,6 +90,8 @@ export interface Config {
     hero_slider: HeroSliderSelect<false> | HeroSliderSelect<true>;
     partner: PartnerSelect<false> | PartnerSelect<true>;
     partner_category: PartnerCategorySelect<false> | PartnerCategorySelect<true>;
+    blog_categories: BlogCategoriesSelect<false> | BlogCategoriesSelect<true>;
+    blog_posts: BlogPostsSelect<false> | BlogPostsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -300,7 +304,14 @@ export interface HeroSlider {
    * Если выключено — товар не будет возвращаться в API для публичного доступа
    */
   active: boolean;
+  /**
+   * Горизонтальное фото для десктопов и планшетов (рекомендуется 1920x1080 или 16:9)
+   */
   bg_image: number | Media;
+  /**
+   * Вертикальное фото для смартфонов (рекомендуется 9:16 или 3:4). Если не задано — будет использовано десктопное.
+   */
+  bg_image_mobile?: (number | null) | Media;
   updatedAt: string;
   createdAt: string;
 }
@@ -448,6 +459,63 @@ export interface PartnerCategory {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "blog_categories".
+ */
+export interface BlogCategory {
+  id: number;
+  title: string;
+  /**
+   * Автоматически генерируется из названия
+   */
+  slug: string;
+  sort: number;
+  active: boolean;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "blog_posts".
+ */
+export interface BlogPost {
+  id: number;
+  title: string;
+  /**
+   * Оставь пустым — сгенерируется из заголовка
+   */
+  slug: string;
+  status: 'draft' | 'published';
+  category: number | BlogCategory;
+  pinned: boolean;
+  publishedAt?: string | null;
+  readingTime?: number | null;
+  excerpt?: string | null;
+  coverImage?: (number | null) | Media;
+  gallery?: (number | Media)[] | null;
+  content?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  seo?: {
+    title?: string | null;
+    description?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -497,6 +565,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'partner_category';
         value: number | PartnerCategory;
+      } | null)
+    | ({
+        relationTo: 'blog_categories';
+        value: number | BlogCategory;
+      } | null)
+    | ({
+        relationTo: 'blog_posts';
+        value: number | BlogPost;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -658,6 +734,7 @@ export interface HeroSliderSelect<T extends boolean = true> {
       };
   active?: T;
   bg_image?: T;
+  bg_image_mobile?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -724,6 +801,43 @@ export interface PartnerSelect<T extends boolean = true> {
 export interface PartnerCategorySelect<T extends boolean = true> {
   title?: T;
   slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "blog_categories_select".
+ */
+export interface BlogCategoriesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  sort?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "blog_posts_select".
+ */
+export interface BlogPostsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  status?: T;
+  category?: T;
+  pinned?: T;
+  publishedAt?: T;
+  readingTime?: T;
+  excerpt?: T;
+  coverImage?: T;
+  gallery?: T;
+  content?: T;
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }
