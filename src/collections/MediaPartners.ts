@@ -1,31 +1,16 @@
 import type {CollectionConfig, PayloadHandler} from 'payload'
-import {getCookieValue, verifyToken} from "@/lib/verifyToken";
-
-const ACCESS_TOKEN_COOKIE = 'accessToken';
+import {hasValidUserOrInternalAuth, isAuthorizedInternalOrAdmin} from "@/lib/verifyToken";
 
 export const deleteMediaHandler: PayloadHandler = async (req) => {
-  const token = getCookieValue(req, 'accessToken');
+  const allowed = await isAuthorizedInternalOrAdmin(req);
 
-  if (!token) {
+  if (!allowed) {
     return Response.json(
       {
-        message: 'Требуется авторизация',
+        message: 'Недостаточно прав для удаления файла',
       },
       {
-        status: 401,
-      },
-    );
-  }
-
-  try {
-    await verifyToken(token);
-  } catch {
-    return Response.json(
-      {
-        message: 'Недействительный или просроченный токен',
-      },
-      {
-        status: 401,
+        status: 403,
       },
     );
   }
@@ -85,8 +70,8 @@ export const MediaPartners: CollectionConfig = {
   },
   access: {
     read: () => true,
-    create: () => true,
-    delete: () => false,
+    create: ({req}) => hasValidUserOrInternalAuth(req),
+    delete: ({req}) => isAuthorizedInternalOrAdmin(req),
   },
   fields: [
     {
@@ -102,6 +87,7 @@ export const MediaPartners: CollectionConfig = {
       'image/jpg',
       'image/png',
       'image/webp',
+      'image/avif',
       'video/mp4',
       'video/MOV',
       'video/webm',

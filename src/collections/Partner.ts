@@ -1,6 +1,7 @@
 import {CollectionConfig, headersWithCors} from 'payload'
 import {slugify} from '@/lib/generateSlug'
 import { sql } from 'drizzle-orm'
+import {isAuthorizedInternalOrAdmin} from '@/lib/verifyToken'
 
 export const Partner: CollectionConfig = {
   slug: 'partner',
@@ -10,8 +11,8 @@ export const Partner: CollectionConfig = {
   },
   access: {
     read: () => true,
-    create: () => true,
-    update: () => true,
+    create: ({req}) => isAuthorizedInternalOrAdmin(req),
+    update: ({req}) => isAuthorizedInternalOrAdmin(req),
   },
   admin: {
     useAsTitle: 'title',

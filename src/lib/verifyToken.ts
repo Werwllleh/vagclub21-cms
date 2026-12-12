@@ -18,6 +18,50 @@ export const verifyToken = async (token: string) => {
   }
 };
 
+export const isAuthorizedInternalOrAdmin = async (
+  req: PayloadRequest,
+): Promise<boolean> => {
+  if (req.user) {
+    return true;
+  }
+
+  const authHeader = req.headers.get('authorization') || '';
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  if (!token) {
+    return false;
+  }
+
+  try {
+    const payload = await verifyToken(token);
+    return (
+      payload?.internal === true &&
+      ['ADMIN', 'SUPERADMIN'].includes(String(payload?.role || ''))
+    );
+  } catch {
+    return false;
+  }
+};
+
+export const hasValidUserOrInternalAuth = async (
+  req: PayloadRequest,
+): Promise<boolean> => {
+  if (await isAuthorizedInternalOrAdmin(req)) {
+    return true;
+  }
+
+  const cookieToken = getCookieValue(req, 'accessToken');
+  if (!cookieToken) {
+    return false;
+  }
+
+  try {
+    await verifyToken(cookieToken);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 export const getCookieValue = (
   req: PayloadRequest,
   cookieName: string,
