@@ -160,9 +160,16 @@ export const BlogPost: CollectionConfig = {
         const limitParam = Number(url.searchParams.get('limit'))
         const limit = Number.isFinite(limitParam) && limitParam > 0 && limitParam <= 100 ? limitParam : 12
 
-        const where: any = {
-          status: { equals: 'published' },
-        }
+        const nowIso = new Date().toISOString()
+        const andConditions: any[] = [
+          { status: { equals: 'published' } },
+          {
+            or: [
+              { publishedAt: { less_than_equal: nowIso } },
+              { publishedAt: { exists: false } },
+            ],
+          },
+        ]
 
         if (categorySlug && categorySlug !== 'all') {
           const catRes = await req.payload.find({
@@ -187,12 +194,12 @@ export const BlogPost: CollectionConfig = {
               },
             )
           }
-          where.category = { equals: cat.id }
+          andConditions.push({ category: { equals: cat.id } })
         }
 
         const result = await req.payload.find({
           collection: 'blog_posts',
-          where,
+          where: { and: andConditions },
           depth: 2,
           page,
           limit,
@@ -224,10 +231,20 @@ export const BlogPost: CollectionConfig = {
           return Response.json({ message: 'Slug обязателен' }, { status: 400 })
         }
 
+        const nowIso = new Date().toISOString()
         const result = await req.payload.find({
           collection: 'blog_posts',
           where: {
-            and: [{ slug: { equals: slug } }, { status: { equals: 'published' } }],
+            and: [
+              { slug: { equals: slug } },
+              { status: { equals: 'published' } },
+              {
+                or: [
+                  { publishedAt: { less_than_equal: nowIso } },
+                  { publishedAt: { exists: false } },
+                ],
+              },
+            ],
           },
           limit: 1,
           depth: 2,
